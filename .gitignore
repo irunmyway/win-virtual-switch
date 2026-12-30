@@ -1,0 +1,22 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# Local deliverables and development scratch files
+/outputs/
+/work/
+
+# Resource compiler intermediates
+*.res
+*.obj
+*.o
+*.pdb
+
+# Editor and operating-system files
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
