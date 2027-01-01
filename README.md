@@ -6,10 +6,14 @@
 
 ## 两种模式
 
-| 模式 | `Microsoft-Windows-Subsystem-Linux` | `VirtualMachinePlatform` | `hypervisorlaunchtype` |
-| --- | --- | --- | --- |
-| WSL 2 / Docker Linux | 启用 | 启用 | `auto` |
-| 安卓模拟器 | 保持原状 | 停用 | `off` |
+| 模式 | `Microsoft-Windows-Subsystem-Linux` | `VirtualMachinePlatform` | `Microsoft-Hyper-V-All` | `hypervisorlaunchtype` |
+| --- | --- | --- | --- | --- |
+| WSL 2 / Docker Linux | 启用 | 启用 | Docker 使用 Hyper-V 后端时启用 | `auto` |
+| 安卓模拟器 | 保持原状 | 停用 | 保持原状 | `off` |
+
+从 v2.0.1 起，点击开发模式时会读取当前用户的 Docker 后端设置。Docker 使用 Hyper-V 后端时，确认框会说明需要启用完整 Hyper-V，程序会检查并补齐该功能。Windows 家庭版缺少完整 Hyper-V 功能时，会在更改启动配置和 Windows 功能前提示在 Docker 设置中选择 WSL 2 引擎。
+
+支持读取 `%APPDATA%/Docker/settings-store.json` 和旧版 `settings.json`，兼容 `WslEngineEnabled` 与 `wslEngineEnabled` 字段。读取结果会随切换请求传递给管理员进程。设置文件和后端字段尚未创建时，按 WSL 2 处理。已存在的设置文件读取或解析失败时，会显示错误并停止本次开发模式切换。
 
 安卓模拟器模式适合依赖硬件虚拟化直接运行模拟器的环境。它会保留 WSL 可选功能本身，但停用虚拟机平台并关闭 Hypervisor 启动。切回 WSL 2 / Docker Linux 模式并重启前，WSL 2 发行版和 Docker Linux 容器无法使用。
 
@@ -33,6 +37,7 @@
 ## 系统要求
 
 - Windows 10 或 Windows 11，x64。
+- Docker Hyper-V 后端需要提供完整 Hyper-V 功能的 Windows 版本，例如专业版或企业版。Windows 家庭版可使用 Docker WSL 2 后端。
 - 切换设置时需要 UAC 管理员权限。普通查看状态不需要提升整个界面。
 - 切换完成后需要重启 Windows。固件中的 Intel VT-x / AMD-V 需要已开启。
 
@@ -59,6 +64,7 @@ cargo build --release --target x86_64-pc-windows-gnu
 | `src/ui.rs` | 窗口、按钮、管理员提权与后台状态刷新 |
 | `src/paint.rs` | 双缓冲 GDI+ 绘制、卡片和按钮样式 |
 | `src/switch.rs` | DISM 功能切换、BCD 启动项设置与失败恢复 |
+| `src/docker.rs` | Docker 当前用户设置读取与 Hyper-V 后端识别 |
 | `src/status.rs` | CPU Hypervisor 标志与 WMI 状态查询 |
 | `assets/` | 图标、模式插画及 `art.py` 生成脚本 |
 | `docs/preview.png` | 界面预览图 |
@@ -68,6 +74,14 @@ cargo build --release --target x86_64-pc-windows-gnu
 ```powershell
 python assets/art.py
 ```
+
+运行回归测试使用相同的 Windows Rust 工具链和资源编译工具。
+
+```powershell
+cargo test --target x86_64-pc-windows-gnu
+```
+
+测试覆盖 Docker 设置兼容性、Hyper-V 依赖补齐、家庭版缺失功能、挂起的功能变更以及失败后的启动配置恢复。系统切换测试使用模拟命令执行器。
 
 ## 说明
 

@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 
+mod docker;
 mod paint;
 mod status;
 mod switch;
@@ -48,16 +49,19 @@ fn wide(s: &str) -> Vec<u16> {
 fn main() {
     let mut args = std::env::args_os().skip(1);
     let result = if let Some(argument) = args.next() {
-        let Some(mode) = [Mode::Development, Mode::Android]
-            .into_iter()
-            .find(|m| argument == m.argument())
-        else {
+        let Some((mode, hyperv)) = [
+            (Mode::Development, false),
+            (Mode::Development, true),
+            (Mode::Android, false),
+        ]
+        .into_iter()
+        .find(|(mode, hyperv)| argument == mode.argument(*hyperv)) else {
             std::process::exit(2);
         };
         if args.next().is_some() {
             std::process::exit(2);
         }
-        switch::run_elevated(mode)
+        switch::run_elevated(mode, hyperv)
     } else {
         ui::run().map_err(String::from)
     };

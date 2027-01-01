@@ -1,4 +1,5 @@
 use crate::{
+    docker,
     paint::{self, px, Banner},
     status,
     switch::Mode,
@@ -82,7 +83,23 @@ impl Window {
         if self.busy() {
             return;
         }
-        let text = format!("{}\n\n要继续切换吗？", mode.confirmation());
+        let hyperv = if mode == Mode::Development {
+            match docker::requires_hyperv() {
+                Ok(required) => required,
+                Err(error) => {
+                    MessageBoxW(
+                        hwnd,
+                        wide(&error).as_ptr(),
+                        w!("无法读取 Docker 设置"),
+                        MB_OK | MB_ICONERROR,
+                    );
+                    return;
+                }
+            }
+        } else {
+            false
+        };
+        let text = format!("{}\n\n要继续切换吗？", mode.confirmation(hyperv));
         let confirm = MessageBoxW(
             hwnd,
             wide(&text).as_ptr(),
@@ -95,7 +112,7 @@ impl Window {
         self.activity.set(Activity::Applying(mode));
         self.update(hwnd);
         UpdateWindow(hwnd);
-        match elevate(hwnd, mode) {
+        match elevate(hwnd, mode, hyperv) {
             Ok(process) => {
                 let address = hwnd as usize;
                 let handle = process as usize;
@@ -131,10 +148,10 @@ impl Window {
     }
 }
 
-unsafe fn elevate(hwnd: HWND, mode: Mode) -> Result<HANDLE, u32> {
+unsafe fn elevate(hwnd: HWND, mode: Mode, hyperv: bool) -> Result<HANDLE, u32> {
     let file = std::env::current_exe().map_err(|_| ERROR_FILE_NOT_FOUND)?;
     let path: Vec<u16> = file.as_os_str().encode_wide().chain([0]).collect();
-    let argument = wide(mode.argument());
+    let argument = wide(mode.argument(hyperv));
     let mut request = SHELLEXECUTEINFOW {
         cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
         hwnd,

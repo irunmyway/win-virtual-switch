@@ -255,8 +255,8 @@ impl Canvas {
         }
         let (line1, line2) = match mode {
             Mode::Development => (
-                "启用虚拟机平台和 Hypervisor，",
-                "运行 Linux 发行版和 Docker 容器。",
+                "启用 Linux 和 Docker 所需组件，",
+                "兼容 WSL 2 / Hyper-V 两种后端。",
             ),
             Mode::Android => (
                 "关闭虚拟机平台和 Hypervisor，",
